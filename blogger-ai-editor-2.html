@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blogger AI Editor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --accent: #4f8ef7;
+    --accent2: #a78bfa;
+    --success: #34d399;
+    --danger: #f87171;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --border: #2d3348;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Hind Siliguri', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+
+  .subtitle { color: var(--text2); font-size: 0.85rem; margin-bottom: 20px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 12px; color: var(--accent); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: none;
+    font-family: 'Hind Siliguri', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #3b7de8; }
+  .btn-success { background: var(--success); color: #0f1117; }
+  .btn-success:hover { background: #2ec48a; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #ef5656; }
+  .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .post-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+
+  .post-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  .post-item:hover, .post-item.selected {
+    border-color: var(--accent);
+    background: rgba(79, 142, 247, 0.1);
+  }
+
+  .post-item .post-title { font-weight: 600; color: var(--text); }
+  .post-item .post-date { color: var(--text2); font-size: 0.75rem; margin-top: 2px; }
+
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Hind Siliguri', sans-serif;
+    font-size: 0.85rem;
+    padding: 12px;
+    resize: vertical;
+    min-height: 150px;
+    line-height: 1.6;
+  }
+
+  textarea:focus { outline: none; border-color: var(--accent); }
+
+  .label { font-size: 0.8rem; color: var(--text2); margin-bottom: 6px; font-weight: 500; }
+
+  .status {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+  }
+
+  .status.info { background: rgba(79,142,247,0.15); border: 1px solid rgba(79,142,247,0.3); color: var(--accent); }
+  .status.success { background: rgba(52,211,153,0.15); border: 1px solid rgba(52,211,153,0.3); color: var(--success); }
+  .status.error { background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.3); color: var(--danger); }
+
+  .hidden { display: none; }
+
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .prompt-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Hind Siliguri', sans-serif;
+    font-size: 0.85rem;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+
+  .prompt-input:focus { outline: none; border-color: var(--accent); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: rgba(79,142,247,0.2);
+    color: var(--accent);
+    margin-left: 6px;
+  }
+</style>
+</head>
+<body>
+
+<h1>✍️ Blogger AI Editor</h1>
+<p class="subtitle">আপনার ব্লগ পোস্ট AI দিয়ে এডিট করুন</p>
+
+<!-- Step 1: Login -->
+<div id="step-login" class="card">
+  <h2>🔐 ধাপ ১ — Google লগইন</h2>
+  <div id="login-status" class="status info">প্রথমে Google দিয়ে লগইন করুন যাতে আপনার Blogger পোস্ট দেখা যায়।</div>
+  <button class="btn btn-primary" onclick="startLogin()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+    Google দিয়ে লগইন করুন
+  </button>
+</div>
+
+<!-- Step 2: Posts -->
+<div id="step-posts" class="card hidden">
+  <h2>📋 ধাপ ২ — পোস্ট বেছে নিন <span class="badge" id="post-count">0 পোস্ট</span></h2>
+  <div id="posts-status" class="status info">পোস্ট লোড হচ্ছে...</div>
+  <div id="post-list" class="post-list"></div>
+</div>
+
+<!-- Step 3: Edit -->
+<div id="step-edit" class="card hidden">
+  <h2>🤖 ধাপ ৩ — AI দিয়ে এডিট করুন</h2>
+
+  <div class="label">নির্বাচিত পোস্ট:</div>
+  <div id="selected-title" style="font-weight:600; color:var(--accent); margin-bottom:12px; font-size:0.9rem;"></div>
+
+  <div class="label">মূল কন্টেন্ট:</div>
+  <textarea id="original-content" placeholder="পোস্টের কন্টেন্ট এখানে দেখাবে..."></textarea>
+
+  <hr class="divider">
+
+  <div class="label">AI-কে নির্দেশ দিন (ঐচ্ছিক):</div>
+  <input type="text" class="prompt-input" id="user-prompt" placeholder="যেমন: বানান ঠিক করো, আরও সুন্দর করো, SEO উন্নত করো...">
+
+  <button class="btn btn-primary" onclick="editWithAI()" id="edit-btn">
+    🤖 AI দিয়ে এডিট করুন
+  </button>
+
+  <div id="edit-status" class="hidden"></div>
+
+  <div id="result-section" class="hidden">
+    <hr class="divider">
+    <div class="label">AI-এর এডিট করা কন্টেন্ট:</div>
+    <textarea id="edited-content" placeholder="এডিট করা কন্টেন্ট এখানে আসবে..."></textarea>
+    <button class="btn btn-success" onclick="saveToblogger()" id="save-btn">
+      💾 Blogger-এ সেভ করুন
+    </button>
+    <button class="btn btn-outline" onclick="goBack()">← অন্য পোস্ট বেছে নিন</button>
+  </div>
+</div>
+
+<script>
+const CLIENT_ID = '755831638600-r0140buj7crgg1i87g0r0lva4barv5jd.apps.googleusercontent.com';
+const GEMINI_KEY = 'AIzaSyBPS07IW4VGtY4X3Y8sDaNUrquSbruzdeE';
+const SCOPES = 'https://www.googleapis.com/auth/blogger';
+
+let accessToken = null;
+let selectedPost = null;
+let blogId = null;
+
+function startLogin() {
+  const redirectUri = window.location.href.split('?')[0];
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${CLIENT_ID}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${encodeURIComponent(SCOPES)}&prompt=consent`;
+  window.location.href = authUrl;
+}
+
+function checkToken() {
+  const hash = window.location.hash;
+  if (hash.includes('access_token')) {
+    const params = new URLSearchParams(hash.substring(1));
+    accessToken = params.get('access_token');
+    window.location.hash = '';
+    document.getElementById('step-login').classList.add('hidden');
+    document.getElementById('step-posts').classList.remove('hidden');
+    loadBlogs();
+  }
+}
+
+async function loadBlogs() {
+  try {
+    const res = await fetch('https://www.googleapis.com/blogger/v3/users/self/blogs', {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    const data = await res.json();
+    if (data.items && data.items.length > 0) {
+      blogId = data.items[0].id;
+      loadPosts();
+    } else {
+      showStatus('posts-status', 'কোনো ব্লগ পাওয়া যায়নি।', 'error');
+    }
+  } catch (e) {
+    showStatus('posts-status', 'ব্লগ লোড করতে সমস্যা হয়েছে।', 'error');
+  }
+}
+
+async function loadPosts() {
+  showStatus('posts-status', 'পোস্ট লোড হচ্ছে...', 'info');
+  try {
+    const res = await fetch(`https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts?maxResults=20`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    const data = await res.json();
+    if (data.items && data.items.length > 0) {
+      document.getElementById('post-count').textContent = data.items.length + ' পোস্ট';
+      document.getElementById('posts-status').classList.add('hidden');
+      const list = document.getElementById('post-list');
+      list.innerHTML = '';
+      data.items.forEach(post => {
+        const div = document.createElement('div');
+        div.className = 'post-item';
+        const date = new Date(post.published).toLocaleDateString('bn-BD');
+        div.innerHTML = `<div class="post-title">${post.title}</div><div class="post-date">${date}</div>`;
+        div.onclick = () => selectPost(post, div);
+        list.appendChild(div);
+      });
+    } else {
+      showStatus('posts-status', 'কোনো পোস্ট পাওয়া যায়নি।', 'error');
+    }
+  } catch (e) {
+    showStatus('posts-status', 'পোস্ট লোড করতে সমস্যা হয়েছে।', 'error');
+  }
+}
+
+function selectPost(post, el) {
+  document.querySelectorAll('.post-item').forEach(i => i.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedPost = post;
+  document.getElementById('selected-title').textContent = post.title;
+  const content = post.content ? post.content.replace(/<[^>]*>/g, '') : '';
+  document.getElementById('original-content').value = content;
+  document.getElementById('edited-content').value = '';
+  document.getElementById('result-section').classList.add('hidden');
+  document.getElementById('edit-status').classList.add('hidden');
+  document.getElementById('step-edit').classList.remove('hidden');
+  document.getElementById('step-edit').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function editWithAI() {
+  const content = document.getElementById('original-content').value;
+  const prompt = document.getElementById('user-prompt').value;
+  if (!content) return;
+
+  const btn = document.getElementById('edit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> AI কাজ করছে...';
+  showStatus('edit-status', 'Gemini AI পোস্টটি এডিট করছে, একটু অপেক্ষা করুন...', 'info');
+
+  const instruction = prompt || 'ভাষা, বানান ও বাক্য সুন্দর করো। পোস্টের মূল বিষয় একই রাখো।';
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: `তুমি একজন বাংলা ব্লগ এডিটর। নিচের পোস্টটি এডিট করো।\n\nনির্দেশ: ${instruction}\n\nপোস্ট:\n${content}\n\nশুধু এডিট করা পোস্টটি দাও, অন্য কিছু লিখবে না।`
+          }]
+        }]
+      })
+    });
+    const data = await res.json();
+    const edited = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (edited) {
+      document.getElementById('edited-content').value = edited;
+      document.getElementById('result-section').classList.remove('hidden');
+      showStatus('edit-status', '✅ এডিট সম্পন্ন হয়েছে!', 'success');
+    } else {
+      showStatus('edit-status', 'এডিট করতে সমস্যা হয়েছে।', 'error');
+    }
+  } catch (e) {
+    showStatus('edit-status', 'সংযোগে সমস্যা হয়েছে।', 'error');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '🤖 AI দিয়ে এডিট করুন';
+}
+
+async function saveToblogger() {
+  const content = document.getElementById('edited-content').value;
+  if (!content || !selectedPost) return;
+
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> সেভ হচ্ছে...';
+
+  try {
+    const res = await fetch(`https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts/${selectedPost.id}`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        id: selectedPost.id,
+        title: selectedPost.title,
+        content: content
+      })
+    });
+    if (res.ok) {
+      showStatus('edit-status', '✅ পোস্টটি সফলভাবে Blogger-এ সেভ হয়েছে!', 'success');
+    } else {
+      showStatus('edit-status', 'সেভ করতে সমস্যা হয়েছে।', 'error');
+    }
+  } catch (e) {
+    showStatus('edit-status', 'সংযোগে সমস্যা হয়েছে।', 'error');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '💾 Blogger-এ সেভ করুন';
+}
+
+function goBack() {
+  document.getElementById('step-edit').classList.add('hidden');
+  document.getElementById('step-posts').scrollIntoView({ behavior: 'smooth' });
+}
+
+function showStatus(id, msg, type) {
+  const el = document.getElementById(id);
+  el.className = `status ${type}`;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+checkToken();
+</script>
+</body>
+</html>
